@@ -4,9 +4,9 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-# Same IQR limits used to cap BMI in MLHandsOn.ipynb.
-BMI_MIN = 13.675
-BMI_MAX = 47.315
+# IQR limits fit on the training rows only (MLHandsOn.ipynb).
+BMI_MIN = 13.805
+BMI_MAX = 46.805
 
 st.set_page_config(page_title="Medical Insurance Cost Predictor", layout="centered")
 
@@ -37,11 +37,13 @@ with st.form("prediction_form"):
 if submitted:
     capped_bmi = min(max(bmi, BMI_MIN), BMI_MAX)
     row = pd.DataFrame([{
-        "age": age,
+        "smoker": 1 if smokes == "Yes" else 0,
         "bmi": capped_bmi,
+        "age": age,
         "children": children,
-        "smoker": 0 if smokes == "Yes" else 1,  # 0 = yes, 1 = no (matches notebook)
     }])
     cost = max(0.0, float(model.predict(row)[0]))
     st.metric("Estimated yearly charge", f"${cost:,.2f}")
+    if bmi != capped_bmi:
+        st.caption(f"BMI was capped to {capped_bmi:.3f} to match the training data.")
     st.caption("Learning project based on insurance.csv, not an actual quote. Sex and region are not used.")
